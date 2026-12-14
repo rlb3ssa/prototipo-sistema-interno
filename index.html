@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Empresa · Sistema interno (protótipo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#/inicio">
+        <span class="brand-logo">EM</span>
+        <span><strong>Empresa</strong><small>Sistema interno</small></span>
+      </a>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-foot">
+        <span>Núcleo v2.4</span>
+        <span class="online"><i></i>Online</span>
+      </div>
+      <button class="reset" id="reset" title="Volta os dados de exemplo ao início">Restaurar dados de exemplo</button>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <div class="topbar-left" id="topbarLeft"></div>
+        <div class="topbar-right">
+          <div class="dropdown-wrap">
+            <button class="icon-btn bell" id="bellBtn" aria-label="Notificações">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span class="badge-dot" id="bellCount">3</span>
+            </button>
+            <div class="dropdown notif" id="notifMenu"></div>
+          </div>
+          <div class="dropdown-wrap">
+            <button class="user-btn" id="userBtn"></button>
+            <div class="dropdown users" id="userMenu"></div>
+          </div>
+        </div>
+      </header>
+      <main class="view" id="view"></main>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="modal"></div>
+  <div class="toasts" id="toasts"></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

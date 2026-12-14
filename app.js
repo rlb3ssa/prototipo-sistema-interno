@@ -75,7 +75,8 @@
     onModalClose = opts.onClose || null;
     $$('[data-close]', m).forEach((b) => b.addEventListener('click', closeModal));
     const first = $('input, textarea, select', m);
-    if (first && opts.focus !== false) setTimeout(() => first.focus(), 50);
+    // no celular não abre o teclado sozinho (cobriria metade do modal)
+    if (first && opts.focus !== false && !window.matchMedia('(max-width: 600px)').matches) setTimeout(() => first.focus(), 50);
     return m;
   }
   function closeModal() {
@@ -113,7 +114,7 @@
 
   function renderNav(sec) {
     $('#nav').innerHTML = NAV.filter(([k]) => pode(k)).map(([k, t]) =>
-      `<a href="#/${k}" class="${k === sec ? 'active' : ''}">${ico(k)}<span>${t}</span></a>`).join('');
+      `<a href="#/${k}" class="${k === sec ? 'active' : ''}" title="${t}">${ico(k)}<span>${t}</span></a>`).join('');
   }
 
   function renderUser() {
@@ -149,11 +150,24 @@
   // dropdowns
   $('#bellBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#userMenu').classList.remove('open'); $('#notifMenu').classList.toggle('open'); });
   $('#userBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#notifMenu').classList.remove('open'); $('#userMenu').classList.toggle('open'); });
+  // gaveta do menu (celular e tablet retrato): overlay escuro atrás, fecha ao tocar fora ou com Esc
+  function setDrawer(open) {
+    $('#sidebar').classList.toggle('open', open);
+    document.body.classList.toggle('drawer-open', open);
+    $('#menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.dropdown')) $$('.dropdown').forEach((d) => d.classList.remove('open'));
-    if (!e.target.closest('#sidebar') && !e.target.closest('#menuBtn')) $('#sidebar').classList.remove('open');
+    if (!e.target.closest('#sidebar') && !e.target.closest('#menuBtn')) setDrawer(false);
   });
-  $('#menuBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  $('#menuBtn').addEventListener('click', () => setDrawer(!$('#sidebar').classList.contains('open')));
+  $('#scrim').addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#sidebar').classList.contains('open')) setDrawer(false); });
+
+  // celular: algumas telas mudam a marcação (mapa, calendário), então redesenham ao cruzar o limite
+  const MQ_SM = window.matchMedia('(max-width: 600px)');
+  const isSm = () => MQ_SM.matches;
+  MQ_SM.addEventListener('change', () => { if (!$('#modal').classList.contains('open')) route(); });
   $('#reset').addEventListener('click', () => {
     openModal(`<div class="modal-h"><div><span class="label">Protótipo</span><h2>Restaurar dados de exemplo?</h2></div><button class="close-x" data-close>✕</button></div>
       <p class="muted">Tudo que foi criado ou movido nesta demonstração volta ao estado inicial.</p>
@@ -204,16 +218,19 @@
     const sel = areaSel === a.id;
     const dotColor = { aulas: '#1a1f29', conteudo: '#ec5b2b', convidados: '#34d27b', suporte: '#f5b83d', eventos: '#ec5b2b' }[a.id] || '#ec5b2b';
     const label = a.implantacao ? [a.nome.toUpperCase(), 'Em implantação'] : [a.nome.toUpperCase(), `${a.equipe.length} pessoas · ${ds} demandas`];
-    const w = Math.max(label[0].length * 6.2, label[1].length * 5.6) + 22;
+    const k = isSm() ? 1.35 : 1; // no celular o mapa encolhe, então o texto cresce
+    const fs = 9.5 * k;
+    const w = (Math.max(label[0].length * 6.2, label[1].length * 5.6) + 22) * k;
+    const lh = 32 * k;
     const ly = y + 42;
     return `<g class="map-node ${sel ? 'sel' : ''}" data-area="${a.id}" tabindex="0" role="button" aria-label="${esc(a.nome)}">
       <ellipse class="ring" cx="${x}" cy="${y + 6}" rx="74" ry="40" fill="rgba(236,91,43,.22)" stroke="#ec5b2b" stroke-width="1.5"/>
       ${platform(x, y, 56, 30, 10, a.implantacao)}
       ${a.implantacao ? '' : `<g>${isoBox(x - 4, y - 2, 20, 22, WHITE)}${isoBox(x + 18, y + 6, 12, 14, WHITE)}</g>
       <circle cx="${x - 22}" cy="${y + 6}" r="4" fill="${dotColor}" stroke="#fff" stroke-width="1"/>`}
-      <g class="map-label"><rect x="${x - w / 2}" y="${ly}" width="${w}" height="32" rx="6"/>
-        <text x="${x}" y="${ly + 13}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${a.implantacao ? '#7fb6ff' : '#e8ecf2'}" letter-spacing=".5">${esc(label[0])}</text>
-        <text x="${x}" y="${ly + 25}" text-anchor="middle" font-size="9.5" fill="#8b96a8">${esc(label[1])}</text></g>
+      <g class="map-label"><rect x="${x - w / 2}" y="${ly}" width="${w}" height="${lh}" rx="6"/>
+        <text x="${x}" y="${ly + 13 * k}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${a.implantacao ? '#7fb6ff' : '#e8ecf2'}" letter-spacing=".5">${esc(label[0])}</text>
+        <text x="${x}" y="${ly + 25 * k}" text-anchor="middle" font-size="${fs}" fill="#8b96a8">${esc(label[1])}</text></g>
     </g>`;
   }
 
@@ -221,11 +238,12 @@
     const vis = demandasVisiveis();
     const abertas = S.demandas.filter((d) => d.status !== 'feito').length;
     const impl = S.areas.filter((a) => a.implantacao).length;
-    setTop(`<span class="chip"><b>${S.areas.length + 1}</b> Áreas</span><span class="chip"><b>14</b> Pessoas na equipe</span><span class="chip orange"><b>${abertas}</b> Demandas abertas</span><span class="chip blue"><b>${impl}</b> Áreas em implantação</span>`);
+    setTop(`<h1 class="page-title show-sm">Visão geral</h1><div class="stat-chips"><span class="chip"><b>${S.areas.length + 1}</b> Áreas</span><span class="chip"><b>14</b> Pessoas na equipe</span><span class="chip orange"><b>${abertas}</b> Demandas abertas</span><span class="chip blue"><b>${impl}</b> Áreas em implantação</span></div>`);
     const [cx, cy] = [450, 320];
     const lines = S.areas.map((a) => { const [x, y] = POS[a.id]; return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${a.implantacao ? '#3b6fc4' : '#ec5b2b'}" stroke-opacity=".55" stroke-dasharray="4 4" stroke-width="1.2"/>`; }).join('');
     const empresaSel = areaSel === 'empresa';
-    const svg = `<svg viewBox="40 40 820 590" role="img" aria-label="Mapa das áreas da empresa">
+    // no celular o recorte é mais fechado, para o mapa ocupar a largura toda
+    const svg = `<svg viewBox="${isSm() ? '135 48 630 590' : '40 40 820 590'}" role="img" aria-label="Mapa das áreas da empresa">
       <defs><radialGradient id="glow"><stop offset="0" stop-color="#ec5b2b" stop-opacity=".45"/><stop offset="1" stop-color="#ec5b2b" stop-opacity="0"/></radialGradient></defs>
       ${lines}
       <g class="map-node ${empresaSel ? 'sel' : ''}" data-area="empresa" tabindex="0" role="button" aria-label="Empresa">
@@ -240,9 +258,14 @@
       </g>
       ${S.areas.map(nodeSVG).join('')}
     </svg>`;
+    const abertasDe = (id) => S.demandas.filter((d) => d.area === id && d.status !== 'feito').length;
+    const pills = [{ id: 'empresa', nome: 'Empresa', cor: '#ec5b2b', n: null }, ...S.areas.map((a) => ({ id: a.id, nome: a.nome, cor: a.implantacao ? '#5aa2ff' : '#34d27b', n: a.implantacao ? null : abertasDe(a.id) }))];
     $('#view').innerHTML = `<div class="overview">
-      <div class="map-wrap">${svg}<div class="map-hint">Clique numa área para ver a equipe e as demandas abertas.</div></div>
+      <div class="map-wrap">${svg}<div class="map-hint"><span class="hide-touch">Clique</span><span class="only-touch">Toque</span> numa área para ver a equipe e as demandas abertas.</div></div>
+      <div class="area-pills" role="list" aria-label="Áreas">${pills.map((x) => `<button role="listitem" class="area-pill ${areaSel === x.id ? 'on' : ''}" data-pick="${x.id}"><span class="dot" style="background:${x.cor}"></span>${esc(x.nome)}${x.n !== null ? `<b>${x.n}</b>` : ''}</button>`).join('')}</div>
       <div class="card area-panel" id="areaPanel"></div></div>`;
+    $$('.area-pills [data-pick]').forEach((b) => b.addEventListener('click', () => { areaSel = b.dataset.pick; viewVisao(); }));
+    $('.area-pill.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     renderAreaPanel();
     $$('.map-node').forEach((g) => {
       const pick = () => { areaSel = g.dataset.area; viewVisao(); };
@@ -292,15 +315,16 @@
     const atrasadas = ds.filter((d) => d.status !== 'feito' && d.prazo < HOJE).length;
     const emDia = total ? Math.round(((total - atrasadas) / total) * 100) : 100;
     $('#view').innerHTML = `
-      <div class="grid" style="grid-template-columns:2fr 1fr 1fr 1fr;margin-bottom:16px">
-        <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;flex-wrap:wrap"><span class="label">Equipe da área</span>
+      <div class="grid area-stats" style="margin-bottom:16px">
+        <div class="card team-card"><span class="label">Equipe da área</span>
           <span style="display:flex;gap:12px;flex-wrap:wrap">${a.equipe.map((pid) => `<span style="display:flex;align-items:center;gap:6px;font-size:12px">${av(pid)}${esc(pessoa(pid).nome)}</span>`).join('')}</span></div>
         <div class="card stat"><b style="color:var(--accent2)">${total - feitas}</b><span>Demandas</span></div>
         <div class="card stat"><b>${a.aulasSem || feitas}</b><span>${a.aulasSem ? 'Aulas / sem' : 'Concluídas'}</span></div>
         <div class="card stat"><b style="color:var(--green)">${emDia}%</b><span>Em dia</span></div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn primary sm" id="novaDem">+ Nova demanda</button></div>
-      <div class="board" style="--cols:3" id="board"></div>`;
+      <div class="board" style="--cols:3" id="board"></div>
+      <div class="dim board-tip only-touch">Deslize para ver as outras colunas. Toque num cartão para mudar o status.</div>`;
     renderBoard($('#board'), ds, ['afazer', 'andamento', 'feito'], () => viewArea(id), true);
     $('#novaDem').addEventListener('click', () => novaDemanda({ area: id }, () => viewArea(id)));
   }
@@ -311,7 +335,7 @@
       const items = ds.filter((d) => d.status === st || (mergeValid && st === 'andamento' && d.status === 'validacao'));
       const nome = st === 'validacao' ? `Validação de Richardson` : STATUS[st];
       return `<div class="col ${st}" data-col="${st}"><div class="col-h"><span>${nome}</span><span class="n">${items.length}</span></div>
-        ${items.map(cardHTML).join('') || '<div class="empty">Arraste uma demanda para cá</div>'}</div>`;
+        ${items.map(cardHTML).join('') || '<div class="empty"><span class="hide-touch">Arraste uma demanda para cá</span><span class="only-touch">Nenhuma demanda aqui</span></div>'}</div>`;
     }).join('');
     $$('.kcard', el).forEach((c) => {
       c.addEventListener('click', () => openDemanda(+c.dataset.id, rerender));
@@ -448,9 +472,9 @@
         <a class="card stat" href="#/demandas"><b>${isDir || perfil() === 'assistente' ? abertasEquipe : vis.filter((d) => d.status !== 'feito').length}</b><span>${isDir || perfil() === 'assistente' ? 'Demandas abertas da equipe' : 'Suas demandas abertas'}</span></a>
         <a class="card stat" href="${pode('eventos') ? '#/eventos' : '#/calendario'}"><b style="color:var(--blue)">${pode('eventos') ? 5 : 3}</b><span>${pode('eventos') ? 'Eventos novos no radar' : 'Aulas nesta semana'}</span></a>
       </div>
-      <div class="grid" style="grid-template-columns:1.45fr 1fr;margin-bottom:14px">
+      <div class="grid split" style="margin-bottom:14px">
         <div class="card"><div class="card-h"><h3>Para resolver hoje</h3><span class="muted" style="font-size:11px">${n} itens</span></div>
-          ${itens.map((i) => `<a class="row-item click" href="${i.go}"><span class="tag ${i.cor}">${esc(i.tag)}</span><span style="flex:1">${esc(i.t)}</span><span class="time tag ${i.h === 'Hoje' || i.h === '14h' ? 'red' : i.h === '20h' ? 'orange' : 'yellow'}">${i.h}</span></a>`).join('')}
+          ${itens.map((i) => `<a class="row-item click" href="${i.go}"><span class="tag ${i.cor}">${esc(i.tag)}</span><span class="todo-text">${esc(i.t)}</span><span class="time tag ${i.h === 'Hoje' || i.h === '14h' ? 'red' : i.h === '20h' ? 'orange' : 'yellow'}">${i.h}</span></a>`).join('')}
         </div>
         ${pode('reunioes') ? `<div class="card" style="display:flex;flex-direction:column"><div class="card-h"><h3>Próxima reunião</h3><span class="tag green pill">Hoje · 14h</span></div>
           <div class="row-item" style="display:block"><b>Alinhamento semanal de operação</b><div class="muted" style="font-size:12px;margin:4px 0">Google Meet · Richardson, Felipe, Pessoa A e Pessoa B</div><div style="color:var(--green);font-size:11px">● Pauta pronta gerada pela IA</div></div>
@@ -531,9 +555,9 @@
     el.innerHTML = `<div class="card-h" style="margin-bottom:14px"><h2 style="margin:0;font-size:17px">Reunião de ${r.data} · ${r.hora}</h2><span class="tag green">Feito</span></div>
       <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Decisões</h3></div>
         ${r.decisoes.map((d) => `<div class="decision"><span class="ok">✓</span>${esc(d)}</div>`).join('')}</div>
-      <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Tarefas que saíram</h3><span class="muted" style="font-size:11px">Clique no status para mudar</span></div>
-        <table class="table"><thead><tr><th style="width:130px">Status</th><th>Tarefa</th><th style="width:160px">Responsável</th></tr></thead>
-        <tbody>${r.tarefas.map((t, i) => `<tr><td><button class="status-btn ${t.status}" data-t="${i}">${STATUS[t.status]}</button></td><td>${esc(t.t)}</td><td><span style="display:flex;align-items:center;gap:8px">${av(t.resp)}${esc(pessoa(t.resp).nome)}</span></td></tr>`).join('')}</tbody></table></div>
+      <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Tarefas que saíram</h3><span class="muted" style="font-size:11px"><span class="hide-touch">Clique</span><span class="only-touch">Toque</span> no status para mudar</span></div>
+        <table class="table stack"><thead><tr><th style="width:130px">Status</th><th>Tarefa</th><th style="width:160px">Responsável</th></tr></thead>
+        <tbody>${r.tarefas.map((t, i) => `<tr><td data-label="Status"><button class="status-btn ${t.status}" data-t="${i}">${STATUS[t.status]}</button></td><td class="main-cell">${esc(t.t)}</td><td data-label="Responsável"><span style="display:flex;align-items:center;gap:8px">${av(t.resp)}${esc(pessoa(t.resp).nome)}</span></td></tr>`).join('')}</tbody></table></div>
       <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Execução</h3><span class="mono muted" style="font-size:11px">${feitas} de ${r.tarefas.length} concluídas</span></div>
         <div class="progress"><i style="width:${pct}%"></i></div></div>
       <div class="card"><div class="card-h"><h3>Transcrição</h3><button class="btn sm" id="togTrans">Mostrar</button></div>
@@ -585,19 +609,26 @@
     const last = new Date(y, m, 0);
     const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
     let cells = '';
+    const lista = [];
     for (let i = 0; i < weeks * 7; i++) {
       const dt = new Date(start); dt.setDate(start.getDate() + i);
       const di = iso(dt); const out = dt.getMonth() !== m - 1;
       const evs = eventosDoDia(di);
       cells += `<div class="cal-cell ${out ? 'out' : ''} ${di === HOJE ? 'today' : ''}" data-day="${di}">
         <div class="n"><span>${String(dt.getDate()).padStart(2, '0')}</span>${di === HOJE ? '<span class="tag orange" style="padding:0 6px">Hoje</span>' : ''}</div>
-        ${evs.slice(0, 3).map((e) => `<span class="ev ${e.tipo}">${esc(e.t)}</span>`).join('')}${evs.length > 3 ? `<span class="dim" style="font-size:10px">+${evs.length - 3} mais</span>` : ''}</div>`;
+        ${evs.slice(0, 3).map((e) => `<span class="ev ${e.tipo}">${esc(e.t)}</span>`).join('')}${evs.length > 3 ? `<span class="dim ev-more">+${evs.length - 3} mais</span>` : ''}
+        ${evs.length ? `<span class="ev-dots" aria-label="${evs.length} eventos">${evs.slice(0, 4).map((e) => `<i class="${e.tipo}"></i>`).join('')}${evs.length > 4 ? '<em>+</em>' : ''}</span>` : ''}</div>`;
+      if (!out && evs.length) lista.push([di, dt, evs]);
     }
+    const listaHTML = lista.length ? lista.map(([di, dt, evs]) => `<button class="cal-day-row ${di === HOJE ? 'today' : ''}" data-day="${di}">
+        <span class="cd"><b>${String(dt.getDate()).padStart(2, '0')}</b><small>${DIAS_C[dt.getDay()]}</small></span>
+        <span class="cl">${evs.map((e) => `<span class="ev ${e.tipo}">${esc(e.t)}</span>`).join('')}</span></button>`).join('') : '<div class="empty">Nada marcado neste mês.</div>';
     $('#view').innerHTML = `
       <div class="cal-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="month-nav"><button id="cPrev">‹</button><span>${MESES[m - 1]} ${y}</span><button id="cNext">›</button></div>
         <button class="btn sm ghost" id="cHoje">Hoje</button><button class="gcal btn sm ghost" id="gcal">● Google Agenda sincronizado</button></div>
         <div class="legend">${TIPOS.map(([k, t, c]) => `<button data-tipo="${k}" class="${calOff.has(k) ? 'off' : ''}"><span class="dot" style="background:${c}"></span>${t}</button>`).join('')}</div></div>
       <div class="cal"><div class="cal-head">${DIAS_C.map((d) => `<div>${d}</div>`).join('')}</div><div class="cal-grid">${cells}</div></div>
+      <div class="cal-list"><div class="label" style="margin:16px 0 8px">Agenda de ${MESES[m - 1].toLowerCase()}</div>${listaHTML}</div>
       <div class="card" style="margin-top:14px"><div class="label" style="margin-bottom:10px">Marcos de 2027</div>
         <div class="milestones">${S.marcos.map((x, i) => `<div class="ms ${x.hl ? 'hl' : ''} ${x.goal ? 'goal' : ''}" data-ms="${i}"><b>${x.m}</b><span style="color:${x.cor === 'blue' ? 'var(--blue)' : x.cor === 'yellow' ? 'var(--yellow)' : 'var(--muted)'}">${esc(x.t)}</span></div>`).join('')}</div></div>`;
     const shift = (k) => { const d = new Date(y, m - 1 + k, 1); calMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; viewCalendario(); };
@@ -622,7 +653,7 @@
     const m = openModal(`<div class="modal-h"><div><span class="label">${DIAS[dt.getDay()]}</span><h2>${ddmm(di)}/${dt.getFullYear()}</h2></div><button class="close-x" data-close>✕</button></div>
       ${evs.length ? evs.map((e) => `<div class="row-item ${e.dem ? 'click' : ''}" ${e.dem ? `data-dem="${e.dem}"` : ''}><span class="ev ${e.tipo}" style="margin:0">${TIPOS.find((t) => t[0] === e.tipo)[1]}</span><span style="flex:1">${esc(e.t)}</span>${e.dem ? '<span class="dim" style="font-size:11px">abrir ›</span>' : ''}</div>`).join('') : '<div class="empty">Nada marcado neste dia.</div>'}
       <div class="label" style="margin:18px 0 8px">Adicionar ao dia</div>
-      <div style="display:grid;grid-template-columns:1fr 160px auto;gap:8px"><input class="input" id="eT" placeholder="Ex.: Gravação do curso 10h"><select class="input" id="eTipo">${TIPOS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><button class="btn primary" id="eOk">Adicionar</button></div>`, { onClose: viewCalendario });
+      <div class="add-row"><input class="input" id="eT" placeholder="Ex.: Gravação do curso 10h"><select class="input" id="eTipo">${TIPOS.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><button class="btn primary" id="eOk">Adicionar</button></div>`, { onClose: viewCalendario });
     $('#eOk', m).addEventListener('click', () => {
       const t = $('#eT').value.trim(); if (!t) return;
       S.eventosCal.push({ d: di, t, tipo: $('#eTipo').value }); save(); onModalClose = null; abrirDia(di);
@@ -637,19 +668,19 @@
   let demFiltro = 'todas';
   let demReu = '';
   function viewDemandas() {
-    setTop(title('Demandas') + '<span style="flex:1"></span><button class="btn primary sm" id="novaDemTop">+ Nova demanda</button>');
+    setTop(title('Demandas') + '<span style="flex:1"></span><button class="btn primary sm" id="novaDemTop" aria-label="Nova demanda">+ Nova<span class="hide-sm">demanda</span></button>');
     let ds = demandasVisiveis();
     if (demFiltro !== 'todas') ds = ds.filter((d) => d.area === demFiltro);
     if (demReu) ds = ds.filter((d) => d.reuniao === demReu);
     const restrito = !['fundador', 'assistente'].includes(perfil());
     $('#view').innerHTML = `
       <div class="ai-bar">${ico('spark', 14)}Aqui entra tudo o que sai das reuniões e as outras demandas.${restrito ? ` <b style="color:var(--text)">Você está vendo só as suas.</b>` : ''}</div>
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+      <div class="dem-tools">
         <div class="filters"><button data-f="todas" class="${demFiltro === 'todas' ? 'on' : ''}">Todas</button>${S.areas.filter((a) => !a.implantacao).map((a) => `<button data-f="${a.id}" class="${demFiltro === a.id ? 'on' : ''}">${esc(a.nome)}</button>`).join('')}</div>
-        <select class="input" id="fReu" style="width:auto;padding:5px 10px;font-size:11px"><option value="">Todas as reuniões</option>${S.reunioes.filter((r) => r.status === 'Feito').map((r) => `<option value="${r.id}" ${demReu === r.id ? 'selected' : ''}>Saíram da reunião de ${r.data}</option>`).join('')}</select>
+        <select class="input reu-select" id="fReu"><option value="">Todas as reuniões</option>${S.reunioes.filter((r) => r.status === 'Feito').map((r) => `<option value="${r.id}" ${demReu === r.id ? 'selected' : ''}>Saíram da reunião de ${r.data}</option>`).join('')}</select>
       </div>
       <div class="board" id="board"></div>
-      <div class="dim" style="font-size:11px;margin-top:10px">Dica: arraste os cartões entre as colunas. Clique num cartão para comentar, mudar o responsável ou o prazo.</div>`;
+      <div class="dim board-tip"><span class="hide-touch">Dica: arraste os cartões entre as colunas. Clique num cartão para comentar, mudar o responsável ou o prazo.</span><span class="only-touch">Dica: deslize para ver as outras colunas. Toque num cartão para mudar o status, o responsável ou o prazo e comentar.</span></div>`;
     renderBoard($('#board'), ds, ['afazer', 'andamento', 'validacao', 'feito'], viewDemandas, false);
     $$('[data-f]').forEach((b) => b.addEventListener('click', () => { demFiltro = b.dataset.f; viewDemandas(); }));
     $('#fReu').addEventListener('change', (e) => { demReu = e.target.value; viewDemandas(); });
@@ -802,9 +833,9 @@
         <div class="card"><div class="label" style="color:var(--blue);margin-bottom:6px">Professores</div><div style="display:flex;gap:12px;align-items:center;margin-bottom:4px">${av('pessoaA')}<b>Pessoa A</b>${av('pessoaB')}<b>Pessoa B</b></div><div class="muted" style="font-size:12px">Condução das turmas regulares</div></div>
         <div class="card"><div class="label" style="color:var(--green);margin-bottom:6px">Meta</div><b style="font-size:14px">Richardson sem dar aula à noite</b><div class="muted" style="font-size:12px">Transição assistida com Pessoa A e Pessoa B</div></div>
       </div>
-      <div class="card" style="padding:0;margin-bottom:14px"><div class="card-h" style="padding:14px 16px 0"><h3>Aula de terça · convidados do mês</h3><div class="month-nav"><button id="aPrev">‹</button><span>${MESES[m - 1]} ${y}</span><button id="aNext">›</button></div></div>
-        <table class="table"><thead><tr><th>Data</th><th>Tema</th><th>Convidado(a)</th><th>Status</th><th></th></tr></thead>
-        <tbody>${rows.map((r, i) => `<tr data-aula="${i}" style="cursor:pointer"><td class="mono">${r.d}</td><td style="${r.tema === 'A definir' ? 'color:var(--muted)' : 'font-weight:600'}">${esc(r.tema)}</td><td class="${r.conv === 'A definir' ? 'muted' : ''}">${esc(r.conv)}</td><td>${statusTag(r.st)}</td><td class="dim" style="text-align:right">editar ›</td></tr>`).join('')}</tbody></table></div>
+      <div class="card" style="padding:0;margin-bottom:14px"><div class="card-h wrap" style="padding:14px 16px 0"><h3>Aula de terça · convidados do mês</h3><div class="month-nav"><button id="aPrev">‹</button><span>${MESES[m - 1]} ${y}</span><button id="aNext">›</button></div></div>
+        <table class="table stack"><thead><tr><th>Data</th><th>Tema</th><th>Convidado(a)</th><th>Status</th><th></th></tr></thead>
+        <tbody>${rows.map((r, i) => `<tr data-aula="${i}" style="cursor:pointer"><td class="mono lead-cell">${r.d}</td><td class="main-cell" style="${r.tema === 'A definir' ? 'color:var(--muted)' : 'font-weight:600'}">${esc(r.tema)}</td><td data-label="Convidado(a)" class="${r.conv === 'A definir' ? 'muted' : ''}">${esc(r.conv)}</td><td data-label="Status">${statusTag(r.st)}</td><td class="dim edit-cell" style="text-align:right">editar ›</td></tr>`).join('')}</tbody></table></div>
       <div class="card"><div class="card-h"><span class="label">Parceiros interessados</span></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${S.parceiros.map((p, i) => `<button class="chip" data-parc="${i}" style="color:var(--text);font-weight:600">${esc(p)}</button>`).join('')}<button class="chip" id="addParc" style="border-style:dashed;color:var(--accent2)">+ Parceiro</button></div></div>`;
     const shift = (k) => { const d = new Date(y, m - 1 + k, 1); aulaMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; viewAulas(); };
@@ -845,7 +876,7 @@
   // ======================================================================
   function viewEspaco() {
     setTop(`<span class="lock-ic">${ico('lock', 15)}</span><div><h1 class="page-title">Espaço do Richardson</h1><div class="muted" style="font-size:11px">Área privada · Visível apenas para você</div></div>`);
-    $('#view').innerHTML = `<div class="grid" style="grid-template-columns:1.4fr 1fr;align-items:stretch">
+    $('#view').innerHTML = `<div class="grid split" style="align-items:stretch">
       <div class="card"><div class="card-h" style="border-bottom:1px solid var(--line);padding-bottom:10px"><h3>Bloco de notas</h3><span class="muted" id="saved" style="font-size:11px">Salvo automaticamente</span></div>
         <textarea class="notes" id="notes" placeholder="Escreva ideias, roteiros de palestras ou anotações pessoais...">${esc(S.notas)}</textarea></div>
       <div class="card"><div class="card-h" style="border-bottom:1px solid var(--line);padding-bottom:10px"><h3>To-do</h3><span class="mono muted" style="font-size:11px">${S.todos.length} itens</span></div>
@@ -876,14 +907,14 @@
       ['Validações & Reuniões', 'validacoes'], ['Eventos e palestras', 'eventos'], ['Espaço do Richardson', 'espaco'], ['Equipe e acessos', 'equipe'],
     ];
     const ps = Object.keys(S.perfis);
-    $('#view').innerHTML = `<div class="grid" style="grid-template-columns:${painelNovo ? '1.45fr 1fr' : '1fr'};align-items:start">
+    $('#view').innerHTML = `<div class="grid ${painelNovo ? 'split' : ''}" style="align-items:start">
       <div>
         <div class="card" style="padding:0;margin-bottom:14px"><div class="card-h" style="padding:16px 16px 4px"><h3>Pessoas com acesso</h3><button class="btn primary sm" id="novoAc">+ Novo acesso</button></div>
-          <table class="table"><thead><tr><th>Pessoa</th><th>Perfil</th><th>Status</th><th></th></tr></thead>
-          <tbody>${S.usuarios.map((u, i) => `<tr data-u="${i}" style="cursor:pointer"><td><b>${esc(u.nome)}</b><div class="dim" style="font-size:11px">${esc(u.email)}</div></td><td class="muted">${esc(u.cargo)}</td><td>${statusTag(u.status)}</td><td class="dim" style="text-align:right">editar ›</td></tr>`).join('')}</tbody></table></div>
-        <div class="card" style="padding:0"><div class="card-h" style="padding:16px 16px 4px"><h3>Quem vê o quê</h3><span class="muted" style="font-size:11px">Troque o perfil em “Vendo como” para testar</span></div>
-          <table class="table"><thead><tr><th>Área</th>${ps.map((p) => `<th class="c">${S.perfis[p].nome}</th>`).join('')}</tr></thead>
-          <tbody>${linhas.map(([t, k]) => `<tr><td>${t}</td>${ps.map((p) => `<td class="c">${window.ACESSO[p].includes(k) ? '<span style="color:var(--green)">✓</span>' : '<span class="dim">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+          <table class="table stack"><thead><tr><th>Pessoa</th><th>Perfil</th><th>Status</th><th></th></tr></thead>
+          <tbody>${S.usuarios.map((u, i) => `<tr data-u="${i}" style="cursor:pointer"><td class="main-cell"><b>${esc(u.nome)}</b><div class="dim" style="font-size:11px;overflow-wrap:anywhere">${esc(u.email)}</div></td><td data-label="Perfil" class="muted">${esc(u.cargo)}</td><td data-label="Status">${statusTag(u.status)}</td><td class="dim edit-cell" style="text-align:right">editar ›</td></tr>`).join('')}</tbody></table></div>
+        <div class="card" style="padding:0"><div class="card-h wrap" style="padding:16px 16px 4px"><h3>Quem vê o quê</h3><span class="muted" style="font-size:11px">Troque o perfil em “Vendo como” para testar</span></div>
+          <div class="table-wrap"><table class="table matrix"><thead><tr><th>Área</th>${ps.map((p) => `<th class="c">${S.perfis[p].nome}</th>`).join('')}</tr></thead>
+          <tbody>${linhas.map(([t, k]) => `<tr><td>${t}</td>${ps.map((p) => `<td class="c">${window.ACESSO[p].includes(k) ? '<span style="color:var(--green)">✓</span>' : '<span class="dim">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
       </div>
       ${painelNovo ? `<div class="card" style="border-color:rgba(236,91,43,.35)"><div class="card-h" style="border-bottom:1px solid var(--line);padding-bottom:10px"><h3>Novo acesso</h3><button class="close-x" id="fecharNovo">✕</button></div>
         <div class="field"><label>Nome</label><input class="input" id="naN" placeholder="Ex.: Pessoa A"></div>
@@ -931,7 +962,7 @@
     const parts = (location.hash.replace(/^#\/?/, '') || 'visao').split('/');
     const sec = parts[0] === 'area' ? 'visao' : parts[0];
     renderNav(sec); renderUser(); renderNotif();
-    $('#sidebar').classList.remove('open');
+    setDrawer(false);
     if (!$('#modal').classList.contains('keep')) { onModalClose = null; closeModal(); }
     window.scrollTo(0, 0);
     if (!NAV.find((n) => n[0] === sec)) { location.hash = '#/visao'; return; }

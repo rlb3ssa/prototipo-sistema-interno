@@ -12,7 +12,7 @@ Abra `index.html` no navegador ou acesse pelo GitHub Pages. Não precisa de buil
 - **Calendário**: navegação por mês, filtro por tipo na legenda, prazos das demandas entram sozinhos, clique num dia para ver e adicionar.
 - **Demandas**: arraste os cartões entre as colunas, filtre por área ou reunião, crie, comente e edite.
 - **Validações**: janelas das 12h e 17h, ver material (slides), aprovar ou pedir ajuste, fechamento do dia.
-- **Eventos e palestras**, **Aulas e convidados**, **Espaço do Rafael** (notas salvas sozinhas, to-do), **Equipe e acessos** (novo acesso, editar perfil).
+- **Eventos e palestras**, **Aulas e convidados**, **Espaço do Richardson** (notas salvas sozinhas, to-do), **Equipe e acessos** (novo acesso, editar perfil).
 - **Vendo como** (canto superior direito): troque o perfil para ver o menu e as demandas de cada pessoa.
 - **Sino**: notificações levam à tela certa.
 

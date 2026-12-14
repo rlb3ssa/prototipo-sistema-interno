@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const KEY = 'proto-sistema-interno-v1';
+  const KEY = 'proto-sistema-interno-v2';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   let S = load();
 
@@ -34,7 +34,7 @@
   const area = (id) => S.areas.find((a) => a.id === id);
   const nextId = () => Math.max(0, ...S.demandas.map((d) => d.id)) + 1;
 
-  const STATUS = { afazer: 'A fazer', andamento: 'Em andamento', validacao: 'Validação de Rafael', feito: 'Feito' };
+  const STATUS = { afazer: 'A fazer', andamento: 'Em andamento', validacao: 'Validação de Richardson', feito: 'Feito' };
   const EQUIPE_IDS = ['interpretes', 'social', 'suporte', 'edicao'];
 
   // Cada pessoa vê só as próprias demandas (fundador e assistente veem todas)
@@ -56,7 +56,7 @@
     const map = { 'Funcionando': 'green', 'Em implantação': 'blue', 'Em andamento': 'blue', 'Feito': 'green', 'Hoje': 'orange', 'A confirmar': 'yellow', 'A definir': 'gray', 'Ativo': 'green', 'Suspenso': 'red', 'Confirmado': 'green', 'Inscrição enviada': 'yellow', 'A fazer': 'gray' };
     return `<span class="tag pill ${map[st] || 'gray'}">${st === 'Funcionando' ? '● ' : ''}${esc(st)}</span>`;
   }
-  const av = (id, cls = '') => { const p = pessoa(id); return `<span class="av ${cls} ${id === 'rafael' || id === 'paula' ? 'on' : ''}">${esc(p.ini)}</span>`; };
+  const av = (id, cls = '') => { const p = pessoa(id); return `<span class="av ${cls} ${id === 'richardson' || id === 'pessoaA' ? 'on' : ''}">${esc(p.ini)}</span>`; };
 
   // ---------- toasts / modal ----------
   function toast(msg, type = '') {
@@ -108,7 +108,7 @@
   const NAV = [
     ['visao', 'Visão geral'], ['inicio', 'Início'], ['reunioes', 'Reuniões'], ['calendario', 'Calendário'],
     ['demandas', 'Demandas'], ['validacoes', 'Validações'], ['eventos', 'Eventos e palestras'],
-    ['aulas', 'Aulas e convidados'], ['espaco', 'Espaço do Rafael'], ['equipe', 'Equipe e acessos'],
+    ['aulas', 'Aulas e convidados'], ['espaco', 'Espaço do Richardson'], ['equipe', 'Equipe e acessos'],
   ];
 
   function renderNav(sec) {
@@ -233,8 +233,8 @@
         <ellipse class="ring" cx="${cx}" cy="${cy + 10}" rx="118" ry="56" fill="none" stroke="#ec5b2b" stroke-width="1.5"/>
         ${platform(cx, cy, 96, 48, 14, false)}
         ${isoBox(cx - 24, cy - 6, 26, 36, WHITE)}${isoBox(cx + 22, cy - 2, 30, 50, WHITE)}${isoBox(cx - 56, cy + 10, 14, 14, WHITE)}
-        <circle cx="${cx - 34}" cy="${cy + 26}" r="4" fill="#ec5b2b" stroke="#fff"/><text x="${cx - 34}" y="${cy + 18}" text-anchor="middle" font-size="8" font-weight="600" fill="#1a1f29">Rafael</text>
-        <circle cx="${cx + 26}" cy="${cy + 30}" r="4" fill="#1a1f29" stroke="#fff"/><text x="${cx + 26}" y="${cy + 22}" text-anchor="middle" font-size="8" font-weight="600" fill="#1a1f29">Yzabella</text>
+        <circle cx="${cx - 34}" cy="${cy + 26}" r="4" fill="#ec5b2b" stroke="#fff"/><text x="${cx - 34}" y="${cy + 18}" text-anchor="middle" font-size="8" font-weight="600" fill="#1a1f29">Richardson</text>
+        <circle cx="${cx + 26}" cy="${cy + 30}" r="4" fill="#1a1f29" stroke="#fff"/><text x="${cx + 26}" y="${cy + 22}" text-anchor="middle" font-size="8" font-weight="600" fill="#1a1f29">Felipe</text>
         <rect x="${cx - 38}" y="${cy - 110}" width="76" height="18" rx="4" fill="#ec5b2b"/><text x="${cx}" y="${cy - 98}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" letter-spacing="1">EMPRESA</text>
         <line x1="${cx}" y1="${cy - 92}" x2="${cx}" y2="${cy - 50}" stroke="#ec5b2b" stroke-dasharray="3 3"/>
       </g>
@@ -259,8 +259,8 @@
       const pend = S.validacoes.filter((v) => v.status === 'pendente').length;
       p.innerHTML = `<div class="head"><div><h2>Empresa · Direção</h2><div class="muted" style="font-size:12px;margin-top:2px">2 pessoas · ${pend} validações pendentes</div></div>${statusTag('Funcionando')}</div>
         <div class="label" style="margin:18px 0 8px">Direção</div>
-        <div class="row-item">${av('rafael', 'lg')}<div class="person"><div>Rafael<small>Fundador e CEO</small></div></div></div>
-        <div class="row-item">${av('yzabella', 'lg')}<div class="person"><div>Yzabella<small>Assistente executiva</small></div></div></div>
+        <div class="row-item">${av('richardson', 'lg')}<div class="person"><div>Richardson<small>Fundador e CEO</small></div></div></div>
+        <div class="row-item">${av('felipe', 'lg')}<div class="person"><div>Felipe<small>Assistente executivo</small></div></div></div>
         <div class="label" style="margin:18px 0 8px">Áreas</div>
         ${S.areas.map((a) => `<div class="row-item click" data-pick="${a.id}"><span class="dot" style="background:${a.implantacao ? '#5aa2ff' : '#34d27b'}"></span>${esc(a.nome)}<span class="dim" style="margin-left:auto;font-size:11px">${S.demandas.filter((d) => d.area === a.id && d.status !== 'feito').length} abertas</span></div>`).join('')}
         <a class="btn primary block" style="margin-top:16px" href="#/inicio">Ir para o Início →</a>`;
@@ -309,7 +309,7 @@
   function renderBoard(el, ds, cols, rerender, mergeValid) {
     el.innerHTML = cols.map((st) => {
       const items = ds.filter((d) => d.status === st || (mergeValid && st === 'andamento' && d.status === 'validacao'));
-      const nome = st === 'validacao' ? `Validação de Rafael` : STATUS[st];
+      const nome = st === 'validacao' ? `Validação de Richardson` : STATUS[st];
       return `<div class="col ${st}" data-col="${st}"><div class="col-h"><span>${nome}</span><span class="n">${items.length}</span></div>
         ${items.map(cardHTML).join('') || '<div class="empty">Arraste uma demanda para cá</div>'}</div>`;
     }).join('');
@@ -401,7 +401,7 @@
       <div class="field"><label>O que precisa ser feito</label><input class="input" id="nTit" placeholder="Ex.: Roteiro da aula de Previdência"></div>
       <div class="grid g3">
         <div class="field"><label>Área</label><select class="input" id="nArea">${S.areas.map((a) => `<option value="${a.id}" ${a.id === pre.area ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select></div>
-        <div class="field"><label>Responsável</label><select class="input" id="nResp">${Object.entries(S.pessoas).map(([k, p]) => `<option value="${k}" ${k === (pre.resp || 'yzabella') ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
+        <div class="field"><label>Responsável</label><select class="input" id="nResp">${Object.entries(S.pessoas).map(([k, p]) => `<option value="${k}" ${k === (pre.resp || 'felipe') ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
         <div class="field"><label>Prazo</label><input type="date" class="input" id="nPrazo" value="${pre.prazo || '2026-12-15'}"></div>
       </div>
       <div class="field"><label>Status</label><select class="input" id="nSt">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
@@ -433,7 +433,7 @@
       pend.filter((v) => v.janela === '12h').slice(0, 2).forEach((v) => itens.push({ tag: v.area, cor: v.area.startsWith('Conte') ? 'orange' : 'blue', t: `Validar ${v.titulo} (${pessoa(v.de).nome})`, h: v.janela, go: '#/validacoes' }));
     }
     hojeDs.slice(0, isDir ? 0 : 4).forEach((d) => itens.push({ tag: area(d.area)?.nome, cor: 'orange', t: d.titulo, h: 'Hoje', go: '#/demandas' }));
-    if (pode('reunioes')) itens.push({ tag: 'Reuniões', cor: 'green', t: 'Alinhamento semanal com Yzabella e Paula', h: '14h', go: '#/reunioes/2026-12-11' });
+    if (pode('reunioes')) itens.push({ tag: 'Reuniões', cor: 'green', t: 'Alinhamento semanal com Felipe e Pessoa A', h: '14h', go: '#/reunioes/2026-12-11' });
     itens.push({ tag: 'Aulas ao vivo', cor: 'purple', t: 'Aula ao vivo · Zoom + Meet com intérpretes', h: '20h', go: '#/aulas' });
     const n = itens.length;
     const resumo = [isDir && pend.filter((v) => v.janela === '12h').length ? `${pend.filter((v) => v.janela === '12h').length} validações às 12h` : null, pode('reunioes') ? 'Reunião às 14h' : null, 'Aula às 20h'].filter(Boolean).join(' · ');
@@ -453,17 +453,17 @@
           ${itens.map((i) => `<a class="row-item click" href="${i.go}"><span class="tag ${i.cor}">${esc(i.tag)}</span><span style="flex:1">${esc(i.t)}</span><span class="time tag ${i.h === 'Hoje' || i.h === '14h' ? 'red' : i.h === '20h' ? 'orange' : 'yellow'}">${i.h}</span></a>`).join('')}
         </div>
         ${pode('reunioes') ? `<div class="card" style="display:flex;flex-direction:column"><div class="card-h"><h3>Próxima reunião</h3><span class="tag green pill">Hoje · 14h</span></div>
-          <div class="row-item" style="display:block"><b>Alinhamento semanal de operação</b><div class="muted" style="font-size:12px;margin:4px 0">Google Meet · Rafael, Yzabella, Paula e Bruno</div><div style="color:var(--green);font-size:11px">● Pauta pronta gerada pela IA</div></div>
+          <div class="row-item" style="display:block"><b>Alinhamento semanal de operação</b><div class="muted" style="font-size:12px;margin:4px 0">Google Meet · Richardson, Felipe, Pessoa A e Pessoa B</div><div style="color:var(--green);font-size:11px">● Pauta pronta gerada pela IA</div></div>
           <a class="btn block" style="margin-top:14px" href="#/reunioes/2026-12-11">Ver pauta</a></div>` : `<div class="card" style="display:flex;flex-direction:column"><div class="card-h"><h3>Próxima aula</h3><span class="tag orange pill">Hoje · 20h</span></div>
-          <div class="row-item" style="display:block"><b>Aula ao vivo · Renda Fixa</b><div class="muted" style="font-size:12px;margin:4px 0">Zoom + Meet com intérpretes · Bruno e Paula</div><div style="color:var(--green);font-size:11px">● Escala de intérpretes confirmada</div></div>
+          <div class="row-item" style="display:block"><b>Aula ao vivo · Renda Fixa</b><div class="muted" style="font-size:12px;margin:4px 0">Zoom + Meet com intérpretes · Pessoa B e Pessoa A</div><div style="color:var(--green);font-size:11px">● Escala de intérpretes confirmada</div></div>
           <a class="btn block" style="margin-top:14px" href="#/aulas">Ver aulas</a></div>`}
       </div>
       <div class="grid g2">
         <div class="card"><div class="card-h"><h3>Esta semana</h3><span class="mono muted" style="font-size:11px">07 – 13 Dez</span></div>
           <div class="week">
-            <a class="day" href="#/aulas"><span class="d muted">Terça · 08/12</span><strong>Aula · Casas</strong><span style="color:var(--green)">Marina · Feita</span></a>
-            <a class="day today" href="#/aulas"><span class="d">Quinta · 10/12</span><strong>Aula ao vivo</strong><span class="muted">20h · Bruno + Intérpretes</span></a>
-            <a class="day" href="#/calendario"><span class="d muted">Sexta · 11/12</span><strong>Revisão de metas</strong><span class="muted">Rafael e Yzabella</span></a>
+            <a class="day" href="#/aulas"><span class="d muted">Terça · 08/12</span><strong>Aula · Casas</strong><span style="color:var(--green)">Pessoa C · Feita</span></a>
+            <a class="day today" href="#/aulas"><span class="d">Quinta · 10/12</span><strong>Aula ao vivo</strong><span class="muted">20h · Pessoa B + Intérpretes</span></a>
+            <a class="day" href="#/calendario"><span class="d muted">Sexta · 11/12</span><strong>Revisão de metas</strong><span class="muted">Richardson e Felipe</span></a>
           </div></div>
         <div class="card"><div class="card-h"><h3>Metas 2027</h3><span class="tag orange pill">Foco estratégico</span></div>
           ${S.metas.map((m, i) => `<div class="row-item click" data-meta="${i}"><span style="flex:1">${esc(m.t)}</span>${statusTag(m.st)}</div>`).join('')}</div>
@@ -503,7 +503,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
             <button class="btn ghost sm" id="exTrans">Usar transcrição de exemplo</button>
             <button class="btn primary" id="procTrans">Processar transcrição</button></div></div>`;
-      $('#exTrans').addEventListener('click', () => { $('#trans').value = 'Rafael: Fechado, aula em 2027 fica terça e quinta, sem exceção.\nYzabella: As 3 frentes do curso novo são: iniciantes, renda fixa e acessibilidade.\nRafael: Ótimo. Yzabella, manda a lista de parceiros até sexta.\nPaula: Eu monto o roteiro da primeira aula de janeiro.\nRafael: E a vaga do comercial sai na segunda.'; });
+      $('#exTrans').addEventListener('click', () => { $('#trans').value = 'Richardson: Fechado, aula em 2027 fica terça e quinta, sem exceção.\nFelipe: As 3 frentes do curso novo são: iniciantes, renda fixa e acessibilidade.\nRichardson: Ótimo. Felipe, manda a lista de parceiros até sexta.\nPessoa A: Eu monto o roteiro da primeira aula de janeiro.\nRichardson: E a vaga do comercial sai na segunda.'; });
       $('#procTrans').addEventListener('click', () => {
         const txt = $('#trans').value.trim();
         if (!txt) { toast('Cole a transcrição antes de processar.', 'warn'); return; }
@@ -512,12 +512,12 @@
           r.transcricao = txt; r.status = 'Feito';
           r.decisoes = ['Aulas de 2027 às terças e quintas', 'Curso novo: iniciantes, renda fixa e acessibilidade', 'Vaga do comercial abre na segunda'];
           r.tarefas = [
-            { t: 'Enviar lista de parceiros', resp: 'yzabella', status: 'afazer' },
-            { t: 'Roteiro da primeira aula de janeiro', resp: 'paula', status: 'afazer' },
-            { t: 'Publicar vaga do comercial', resp: 'yzabella', status: 'afazer' },
+            { t: 'Enviar lista de parceiros', resp: 'felipe', status: 'afazer' },
+            { t: 'Roteiro da primeira aula de janeiro', resp: 'pessoaA', status: 'afazer' },
+            { t: 'Publicar vaga do comercial', resp: 'felipe', status: 'afazer' },
           ];
-          r.tarefas.forEach((t) => S.demandas.push({ id: nextId(), titulo: t.t, area: t.resp === 'paula' ? 'aulas' : 'convidados', resp: t.resp, status: 'afazer', prazo: '2026-12-18', reuniao: r.id, comentarios: [] }));
-          const nova = { id: '2026-12-18', data: '18/12', hora: '14h', status: 'Hoje', titulo: 'Alinhamento semanal de operação', local: 'Google Meet', participantes: 'Rafael, Yzabella, Paula e Bruno', pauta: ['Status das 3 tarefas da reunião de 11/12', 'Lista de parceiros', 'Roteiro da primeira aula de janeiro', 'Vaga do comercial: candidatos'], decisoes: [], tarefas: [], transcricao: '' };
+          r.tarefas.forEach((t) => S.demandas.push({ id: nextId(), titulo: t.t, area: t.resp === 'pessoaA' ? 'aulas' : 'convidados', resp: t.resp, status: 'afazer', prazo: '2026-12-18', reuniao: r.id, comentarios: [] }));
+          const nova = { id: '2026-12-18', data: '18/12', hora: '14h', status: 'Hoje', titulo: 'Alinhamento semanal de operação', local: 'Google Meet', participantes: 'Richardson, Felipe, Pessoa A e Pessoa B', pauta: ['Status das 3 tarefas da reunião de 11/12', 'Lista de parceiros', 'Roteiro da primeira aula de janeiro', 'Vaga do comercial: candidatos'], decisoes: [], tarefas: [], transcricao: '' };
           if (!S.reunioes.find((x) => x.id === nova.id)) S.reunioes.unshift(nova);
           save();
           toast('3 decisões e 3 tarefas extraídas. As tarefas já estão em Demandas e a pauta de 18/12 foi gerada.');
@@ -556,7 +556,7 @@
       <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="rOk">Agendar</button></div>`);
     $('#rOk', m).addEventListener('click', () => {
       const d = $('#rD').value || '2026-12-14'; const h = ($('#rH').value || '14:00').split(':')[0] + 'h';
-      S.reunioes.unshift({ id: d + '-' + Date.now(), data: ddmm(d), hora: h, status: 'Hoje', titulo: $('#rT').value || 'Reunião', local: 'Google Meet', participantes: 'Rafael e Yzabella', pauta: ['Pauta será gerada pela IA a partir das demandas abertas'], decisoes: [], tarefas: [], transcricao: '' });
+      S.reunioes.unshift({ id: d + '-' + Date.now(), data: ddmm(d), hora: h, status: 'Hoje', titulo: $('#rT').value || 'Reunião', local: 'Google Meet', participantes: 'Richardson e Felipe', pauta: ['Pauta será gerada pela IA a partir das demandas abertas'], decisoes: [], tarefas: [], transcricao: '' });
       S.eventosCal.push({ d, t: `${$('#rT').value || 'Reunião'} ${h}`, tipo: 'reunioes' });
       save(); closeModal(); viewReunioes(S.reunioes[0].id);
       toast('Reunião agendada e convite enviado pelo Google Agenda.');
@@ -718,7 +718,7 @@
         if (act === 'send') {
           const txt = $('.ajuste-box textarea', box).value.trim() || 'Ajustar antes de publicar.';
           v.status = 'ajuste';
-          if (d) { d.status = 'andamento'; d.comentarios = d.comentarios || []; d.comentarios.push({ autor: 'Rafael', texto: 'Ajuste: ' + txt, quando: ddmm(HOJE) + ' 12:05' }); }
+          if (d) { d.status = 'andamento'; d.comentarios = d.comentarios || []; d.comentarios.push({ autor: 'Richardson', texto: 'Ajuste: ' + txt, quando: ddmm(HOJE) + ' 12:05' }); }
           save(); toast(`Pedido de ajuste enviado para ${esc(pessoa(v.de).nome)}.`, 'warn');
           onModalClose = null; abrirJanela(j);
         }
@@ -745,7 +745,7 @@
     const cor = { Alta: 'var(--green)', 'Média': 'var(--yellow)', Baixa: 'var(--blue)' };
     $('#view').innerHTML = `
       <div class="grid g2" style="margin-bottom:14px">
-        <div class="card"><div class="card-h"><h3>Palestras do Rafael</h3><button class="btn sm" id="novaPal">+ Palestra</button></div>
+        <div class="card"><div class="card-h"><h3>Palestras do Richardson</h3><button class="btn sm" id="novaPal">+ Palestra</button></div>
           ${S.palestras.map((p, i) => `<div class="row-item click" data-pal="${i}"><div style="flex:1"><b>${esc(p.t)}</b><div class="mono muted" style="font-size:10.5px">${esc(p.d)}</div></div><span class="tag pill ${p.cor}">${esc(p.st)}</span></div>`).join('')}</div>
         <div class="card"><div class="card-h"><h3>Pessoas e instituições monitoradas</h3></div>
           <div class="grid g2" style="gap:8px">${S.monitorados.map((p, i) => `<div class="row-item click" style="margin:0" data-mon="${i}"><span style="flex:1;${p.st === 'Ativo' ? 'font-weight:500' : 'color:var(--muted)'}">${esc(p.t)}</span>${p.st === 'Ativo' ? '<span class="tag green">Ativo</span>' : '<span class="dim" style="font-size:11px">A definir</span>'}</div>`).join('')}</div></div>
@@ -758,11 +758,11 @@
       const r = S.radar[+b.dataset.radar];
       openModal(`<div class="modal-h"><div><span class="label">Radar de eventos</span><h2>${esc(r.t)}</h2></div><button class="close-x" data-close>✕</button></div>
         <div class="grid g3" style="margin-bottom:14px"><div class="row-item" style="margin:0;display:block"><span class="label">Data</span><div class="mono">${esc(r.d)}</div></div><div class="row-item" style="margin:0;display:block"><span class="label">Local</span><div>${esc(r.local)}</div></div><div class="row-item" style="margin:0;display:block"><span class="label">Chance de entrar</span><div style="color:${cor[r.prob]}">${r.prob} · ${r.p}%</div></div></div>
-        <p class="muted">${esc(r.desc)} Encontrado na varredura de hoje cruzando o tema com o histórico de palestras do Rafael.</p>
+        <p class="muted">${esc(r.desc)} Encontrado na varredura de hoje cruzando o tema com o histórico de palestras do Richardson.</p>
         <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Descartar</button><button class="btn primary" id="rIns">Criar demanda de inscrição</button></div>`);
       $('#rIns').addEventListener('click', () => {
-        S.demandas.push({ id: nextId(), titulo: `Inscrição: ${r.t}`, area: 'eventos', resp: 'yzabella', status: 'afazer', prazo: '2026-12-20', reuniao: null, comentarios: [] });
-        save(); closeModal(); toast('Demanda criada para a Yzabella em Eventos e palestras.');
+        S.demandas.push({ id: nextId(), titulo: `Inscrição: ${r.t}`, area: 'eventos', resp: 'felipe', status: 'afazer', prazo: '2026-12-20', reuniao: null, comentarios: [] });
+        save(); closeModal(); toast('Demanda criada para o Felipe em Eventos e palestras.');
       });
     }));
     $$('[data-mon]').forEach((b) => b.addEventListener('click', () => {
@@ -799,8 +799,8 @@
     $('#view').innerHTML = `
       <div class="grid g3" style="margin-bottom:14px">
         <div class="card"><div class="label" style="color:var(--accent2);margin-bottom:6px">Ao vivo</div><b style="font-size:14px">Terças e quintas · 20h</b><div class="muted" style="font-size:12px">Zoom + Meet com intérpretes</div></div>
-        <div class="card"><div class="label" style="color:var(--blue);margin-bottom:6px">Professores</div><div style="display:flex;gap:12px;align-items:center;margin-bottom:4px">${av('paula')}<b>Paula</b>${av('bruno')}<b>Bruno</b></div><div class="muted" style="font-size:12px">Condução das turmas regulares</div></div>
-        <div class="card"><div class="label" style="color:var(--green);margin-bottom:6px">Meta</div><b style="font-size:14px">Rafael sem dar aula à noite</b><div class="muted" style="font-size:12px">Transição assistida com Paula e Bruno</div></div>
+        <div class="card"><div class="label" style="color:var(--blue);margin-bottom:6px">Professores</div><div style="display:flex;gap:12px;align-items:center;margin-bottom:4px">${av('pessoaA')}<b>Pessoa A</b>${av('pessoaB')}<b>Pessoa B</b></div><div class="muted" style="font-size:12px">Condução das turmas regulares</div></div>
+        <div class="card"><div class="label" style="color:var(--green);margin-bottom:6px">Meta</div><b style="font-size:14px">Richardson sem dar aula à noite</b><div class="muted" style="font-size:12px">Transição assistida com Pessoa A e Pessoa B</div></div>
       </div>
       <div class="card" style="padding:0;margin-bottom:14px"><div class="card-h" style="padding:14px 16px 0"><h3>Aula de terça · convidados do mês</h3><div class="month-nav"><button id="aPrev">‹</button><span>${MESES[m - 1]} ${y}</span><button id="aNext">›</button></div></div>
         <table class="table"><thead><tr><th>Data</th><th>Tema</th><th>Convidado(a)</th><th>Status</th><th></th></tr></thead>
@@ -816,11 +816,11 @@
         <div class="grid g2"><div class="field"><label>Tema</label><input class="input" id="aT" value="${r.tema === 'A definir' ? '' : esc(r.tema)}" placeholder="A definir"></div>
         <div class="field"><label>Convidado(a)</label><input class="input" id="aC" value="${r.conv === 'A definir' ? '' : esc(r.conv)}" placeholder="A definir"></div></div>
         <div class="field"><label>Status</label><select class="input" id="aS">${['A definir', 'A confirmar', 'Feito'].map((s) => `<option ${s === r.st ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-        <label class="check" style="margin-bottom:14px"><input type="checkbox" id="aDem" checked> Criar demanda “Confirmar pauta com convidado” para a Yzabella</label>
+        <label class="check" style="margin-bottom:14px"><input type="checkbox" id="aDem" checked> Criar demanda “Confirmar pauta com convidado” para o Felipe</label>
         <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="aOk">Salvar</button></div>`);
       $('#aOk').addEventListener('click', () => {
         r.tema = $('#aT').value.trim() || 'A definir'; r.conv = $('#aC').value.trim() || 'A definir'; r.st = $('#aS').value;
-        if ($('#aDem').checked && r.conv !== 'A definir' && r.st !== 'Feito') S.demandas.push({ id: nextId(), titulo: `Confirmar pauta com ${r.conv} (${r.d})`, area: 'convidados', resp: 'yzabella', status: 'afazer', prazo: '2026-12-18', reuniao: null, comentarios: [] });
+        if ($('#aDem').checked && r.conv !== 'A definir' && r.st !== 'Feito') S.demandas.push({ id: nextId(), titulo: `Confirmar pauta com ${r.conv} (${r.d})`, area: 'convidados', resp: 'felipe', status: 'afazer', prazo: '2026-12-18', reuniao: null, comentarios: [] });
         save(); closeModal(); viewAulas(); toast('Aula atualizada.');
       });
     }));
@@ -841,10 +841,10 @@
   }
 
   // ======================================================================
-  // TELA 10 · ESPAÇO DO RAFAEL
+  // TELA 10 · ESPAÇO DO RICHARDSON
   // ======================================================================
   function viewEspaco() {
-    setTop(`<span class="lock-ic">${ico('lock', 15)}</span><div><h1 class="page-title">Espaço do Rafael</h1><div class="muted" style="font-size:11px">Área privada · Visível apenas para você</div></div>`);
+    setTop(`<span class="lock-ic">${ico('lock', 15)}</span><div><h1 class="page-title">Espaço do Richardson</h1><div class="muted" style="font-size:11px">Área privada · Visível apenas para você</div></div>`);
     $('#view').innerHTML = `<div class="grid" style="grid-template-columns:1.4fr 1fr;align-items:stretch">
       <div class="card"><div class="card-h" style="border-bottom:1px solid var(--line);padding-bottom:10px"><h3>Bloco de notas</h3><span class="muted" id="saved" style="font-size:11px">Salvo automaticamente</span></div>
         <textarea class="notes" id="notes" placeholder="Escreva ideias, roteiros de palestras ou anotações pessoais...">${esc(S.notas)}</textarea></div>
@@ -873,7 +873,7 @@
     setTop(title('Equipe e acessos'));
     const linhas = [
       ['Visão geral & Demandas', 'demandas'], ['Início & Calendário', 'calendario'], ['Aulas e convidados', 'aulas'],
-      ['Validações & Reuniões', 'validacoes'], ['Eventos e palestras', 'eventos'], ['Espaço do Rafael', 'espaco'], ['Equipe e acessos', 'equipe'],
+      ['Validações & Reuniões', 'validacoes'], ['Eventos e palestras', 'eventos'], ['Espaço do Richardson', 'espaco'], ['Equipe e acessos', 'equipe'],
     ];
     const ps = Object.keys(S.perfis);
     $('#view').innerHTML = `<div class="grid" style="grid-template-columns:${painelNovo ? '1.45fr 1fr' : '1fr'};align-items:start">
@@ -886,7 +886,7 @@
           <tbody>${linhas.map(([t, k]) => `<tr><td>${t}</td>${ps.map((p) => `<td class="c">${window.ACESSO[p].includes(k) ? '<span style="color:var(--green)">✓</span>' : '<span class="dim">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       </div>
       ${painelNovo ? `<div class="card" style="border-color:rgba(236,91,43,.35)"><div class="card-h" style="border-bottom:1px solid var(--line);padding-bottom:10px"><h3>Novo acesso</h3><button class="close-x" id="fecharNovo">✕</button></div>
-        <div class="field"><label>Nome</label><input class="input" id="naN" placeholder="Ex.: Paula"></div>
+        <div class="field"><label>Nome</label><input class="input" id="naN" placeholder="Ex.: Pessoa A"></div>
         <div class="field"><label>E-mail</label><input class="input" id="naE" placeholder="nome@empresa.com.br"></div>
         <div class="field"><label>Perfil</label><select class="input" id="naP">${ps.map((p) => `<option value="${p}" ${p === 'professor' ? 'selected' : ''}>${S.perfis[p].nome}</option>`).join('')}</select></div>
         <div class="field"><label>Áreas liberadas</label><div class="grid g2" style="gap:8px">${S.areas.filter((a) => !a.implantacao).map((a, i) => `<label class="check"><input type="checkbox" ${i === 0 ? 'checked' : ''} data-ar="${a.id}"> ${esc(a.nome)}</label>`).join('')}<label class="check"><input type="checkbox" checked> Demandas</label></div></div>
@@ -906,12 +906,12 @@
     $$('[data-u]').forEach((tr) => tr.addEventListener('click', () => {
       const u = S.usuarios[+tr.dataset.u];
       openModal(`<div class="modal-h"><div><span class="label">Acesso</span><h2>${esc(u.nome)}</h2></div><button class="close-x" data-close>✕</button></div>
-        <div class="field"><label>Perfil</label><select class="input" id="uP" ${u.id === 'rafael' ? 'disabled' : ''}>${ps.map((p) => `<option value="${p}" ${p === u.perfil ? 'selected' : ''}>${S.perfis[p].nome}</option>`).join('')}</select></div>
-        <div class="field"><label>Status</label><select class="input" id="uS" ${u.id === 'rafael' ? 'disabled' : ''}><option ${u.status === 'Ativo' ? 'selected' : ''}>Ativo</option><option ${u.status === 'Suspenso' ? 'selected' : ''}>Suspenso</option></select></div>
-        ${u.id === 'rafael' ? '<div class="muted" style="font-size:12px;margin-bottom:12px">O fundador sempre tem acesso total.</div>' : ''}
+        <div class="field"><label>Perfil</label><select class="input" id="uP" ${u.id === 'richardson' ? 'disabled' : ''}>${ps.map((p) => `<option value="${p}" ${p === u.perfil ? 'selected' : ''}>${S.perfis[p].nome}</option>`).join('')}</select></div>
+        <div class="field"><label>Status</label><select class="input" id="uS" ${u.id === 'richardson' ? 'disabled' : ''}><option ${u.status === 'Ativo' ? 'selected' : ''}>Ativo</option><option ${u.status === 'Suspenso' ? 'selected' : ''}>Suspenso</option></select></div>
+        ${u.id === 'richardson' ? '<div class="muted" style="font-size:12px;margin-bottom:12px">O fundador sempre tem acesso total.</div>' : ''}
         <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="uOk">Salvar</button></div>`);
       $('#uOk').addEventListener('click', () => {
-        if (u.id !== 'rafael') { u.perfil = $('#uP').value; u.cargo = S.perfis[u.perfil].nome === 'Equipe' ? 'Equipe' : (u.perfil === 'fundador' ? 'Fundador e CEO' : S.perfis[u.perfil].nome); u.status = $('#uS').value; }
+        if (u.id !== 'richardson') { u.perfil = $('#uP').value; u.cargo = S.perfis[u.perfil].nome === 'Equipe' ? 'Equipe' : (u.perfil === 'fundador' ? 'Fundador e CEO' : S.perfis[u.perfil].nome); u.status = $('#uS').value; }
         save(); closeModal(); viewEquipe(); renderUser(); toast('Acesso atualizado.');
       });
     }));
